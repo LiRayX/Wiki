@@ -15,10 +15,4 @@
 | **PPTX Preview** | 插件 / MCP App | Antigravity 2.0 本地 `.pptx` 默认预览器，支持缩略图、备注、检索与演示模式 | [`Antigravity/pptx-preview/README.md`](./Antigravity/pptx-preview/README.md) |
 | **Huawei PPTX** | Skill | 华为红风格可编辑 PowerPoint（`.pptx`）生成、改版与校验脚本 | [`Antigravity/huawei-pptx/SKILL.md`](./Antigravity/huawei-pptx/SKILL.md) / [`版式参考`](./Antigravity/huawei-pptx/references/layouts.md) |
 | **网络代理排查指南** | 实战排查手册 | 基于 WSL2（`mirrored` 镜像网络）+ Clash Verge 的代理排查与四步诊断 | [`Antigravity/proxy-troubleshooting.md`](./Antigravity/proxy-troubleshooting.md) |
-
----
-
-## 规划中的板块（待补充）
-
-- **订阅与支付指南**：如何付费订阅 ChatGPT / Codex 与 Gemini
-- **更多实践记录**：持续更新中
+| **远程控制（Remote Control）** | 使用指南 | 官方网页版（`antigravity.google.com/remote`）、iOS MultiGravity App 与 WSL 配对注意事项 | [`Antigravity/remote-control.md`](./Antigravity/remote-control.md) |
