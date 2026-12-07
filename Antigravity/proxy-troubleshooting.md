@@ -87,6 +87,12 @@ networkingMode=mirrored
 2. **优先选择长连接稳定、抗丢包能力强的协议与低延迟地区节点**（例如将 `VMess over WebSocket` 更换为 `AnyTLS` 等更稳定的协议，并选择低延迟的新加坡/日本/美西优质线路）；
 3. **保留通用流量策略不变**，避免影响日常网页或大文件下载带宽。
 
+### 3. 配套 Clash Verge 全局扩展脚本
+仓库已提供可直接使用的 Clash Verge Rev 全局扩展脚本：[`scripts/clash-verge-ai-routing.js`](./scripts/clash-verge-ai-routing.js)。
+- 自动从订阅中筛选美国节点（排除新加坡干扰），生成 **`🇺🇸 AI-US-AUTO`**（`fallback` 自动容灾）与 **`Antigravity`**（`select` 手动优选）两个策略组；
+- 精准分流 Antigravity 域名与进程（`Antigravity` / `agy`）、ChatGPT / OpenAI、Google / Gemini 以及支付风控域名（Stripe / Cloudflare 等）；
+- 对命中规则的 UDP 流量额外附带 `REJECT` 兜底，防止美国节点不支持 UDP 时意外回落到直连或其它地区规则。
+
 ---
 
 ## 五、四步标准化排查流程
