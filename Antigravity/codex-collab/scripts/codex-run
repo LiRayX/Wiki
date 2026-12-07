@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# codex-run: Thin atomic CLI bridge for AGY x Codex (exec | resume | fork | doctor).
+# Handles binary lookup, Sol/Astra alias + effort guard, RO-repo board mount, and thread_id output.
+set -euo pipefail
+
+find_codex() {
+  if [[ -n "${CODEX_BIN:-}" && -x "$CODEX_BIN" ]]; then printf '%s\n' "$CODEX_BIN"; return; fi
+  local candidates
+  candidates="$({ compgen -G "$HOME/.codex/packages/app-server-daemon/releases/*/codex" || true
+                  compgen -G "$HOME/.codex/packages/app-server-daemon/releases/*/bin/codex" || true; } | sort -V | tail -n1)"
+  if [[ -n "$candidates" && -x "$candidates" ]]; then printf '%s\n' "$candidates"; return; fi
+  if command -v codex >/dev/null 2>&1; then command -v codex; return; fi
+  candidates="$( (compgen -G "$HOME/.nvm/versions/node/*/bin/codex" || true) | sort -V | tail -n1 )"
+  if [[ -n "$candidates" && -x "$candidates" ]]; then printf '%s\n' "$candidates"; return; fi
+  echo "codex-run: error: codex executable not found" >&2; return 1
+}
+
+CODEX_BIN="$(find_codex)"
+BIN_DIR="$(dirname "$CODEX_BIN")"
+[[ -d "$BIN_DIR/codex-path" ]] && PATH="$BIN_DIR/codex-path:$PATH"
+[[ -d "$HOME/.local/bin" ]] && PATH="$HOME/.local/bin:$PATH"
+export PATH
+[[ "${TERM:-dumb}" == "dumb" || -z "${TERM:-}" ]] && export TERM="xterm-256color"
+
+MODE="exec"
+if [[ $# -gt 0 ]]; then
+  case "$1" in
+    doctor)
+      printf 'codex_bin: %s (%s)\n' "$CODEX_BIN" "$("$CODEX_BIN" --version 2>&1)"
+      python3 -c 'import json,pathlib; p=pathlib.Path.home()/".codex/models_cache.json";
+data=json.loads(p.read_text()) if p.is_file() else {};
+print("models:", ", ".join(m["slug"] for m in data.get("models",[]) if m.get("visibility")=="list"))'
+      exit 0 ;;
+    exec|resume|fork) MODE="$1"; shift ;;
+  esac
+fi
+
+SESSION_ID=""
+if [[ "$MODE" == "resume" || "$MODE" == "fork" ]]; then
+  [[ $# -gt 0 && "${1:0:1}" != "-" ]] || { echo "codex-run: $MODE requires <thread_id>" >&2; exit 2; }
+  SESSION_ID="$1"; shift
+fi
+
+WORKDIR=""; MODEL="sol"; EFFORT=""; SANDBOX=""; BOARD_DIR=""; SERVICE_TIER="default"
+EXTRA_TOP=(); EXTRA_EXEC=(); PROMPT_ARG=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -C|--cwd) WORKDIR="$2"; shift 2 ;;
+    -m|--model) MODEL="$2"; shift 2 ;;
+    -e|--effort) EFFORT="$2"; shift 2 ;;
+    -s|--sandbox) SANDBOX="$2"; shift 2 ;;
+    -b|--board) BOARD_DIR="$2"; shift 2 ;;
+    --add-dir) EXTRA_TOP+=("--add-dir" "$2"); shift 2 ;;
+    -i|--image) EXTRA_EXEC+=("-i" "$2"); shift 2 ;;
+    --output-schema) EXTRA_EXEC+=("--output-schema" "$2"); shift 2 ;;
+    -c|--config) EXTRA_EXEC+=("-c" "$2"); shift 2 ;;
+    --worktree|--ephemeral) EXTRA_EXEC+=("$1"); shift ;;
+    --fast) SERVICE_TIER="priority"; shift ;;
+    -h|--help)
+      echo "Usage: codex-run [exec|resume <tid>|fork <tid>|doctor] -C <dir> [-m sol|astra|terra|luna] [-e low..ultra] [-s read-only|workspace-write] [-b <board_dir>] [prompt]"
+      exit 0 ;;
+    --) shift; PROMPT_ARG="$*"; break ;;
+    -*) echo "codex-run: unknown option: $1" >&2; exit 2 ;;
+    *) PROMPT_ARG="$1"; shift ;;
+  esac
+done
+
+WORKDIR="$(realpath "${WORKDIR:-$PWD}")"
+if [[ "${WORKDIR,,}" == */windows/system32 || "$WORKDIR" == "/" ]]; then
+  echo "codex-run: refusing unsafe workdir '$WORKDIR'; pass -C <project_dir> explicitly." >&2; exit 2
+fi
+
+case "${MODEL,,}" in
+  sol|6.2-sol|6.2sol|gpt-6.2-sol) SLUG="gpt-6.2-sol" ;;
+  astra|6.2-astra|6.2astra|gpt-6.2-astra) SLUG="gpt-6.2-astra" ;;
+  terra|6.1-terra|6.1terra|gpt-6.1-terra) SLUG="gpt-6.1-terra" ;;
+  luna|6-luna|6luna|gpt-6-luna) SLUG="gpt-6-luna" ;;
+  *) SLUG="$MODEL" ;;
+esac
+
+[[ -z "$SANDBOX" ]] && { [[ "$SLUG" == *-astra ]] && SANDBOX="read-only" || SANDBOX="workspace-write"; }
+if [[ -z "$EFFORT" ]]; then
+  case "$SLUG" in
+    *-sol)   [[ "$SANDBOX" == "read-only" ]] && EFFORT="low" || EFFORT="medium" ;;
+    *-astra) EFFORT="xhigh" ;;
+    *-terra) EFFORT="medium" ;;
+    *)       EFFORT="low" ;;
+  esac
+fi
+
+# In Codex bubblewrap, `-s read-only` blocks `--add-dir` too. When `-b <board>` + `read-only` are paired,
+# mount `<board>` as `-C` with `workspace-write` so `<WORKDIR>` stays kernel read-only while `<board>` is writable.
+MOUNT_CWD="$WORKDIR"; MOUNT_SANDBOX="$SANDBOX"
+if [[ -n "$BOARD_DIR" ]]; then
+  BOARD_DIR="$(realpath "$BOARD_DIR")"
+  if [[ "$SANDBOX" == "read-only" ]]; then
+    MOUNT_CWD="$BOARD_DIR"; MOUNT_SANDBOX="workspace-write"
+  else
+    EXTRA_TOP+=("--add-dir" "$BOARD_DIR")
+  fi
+fi
+
+git -C "$MOUNT_CWD" rev-parse --is-inside-work-tree >/dev/null 2>&1 || EXTRA_EXEC+=("--skip-git-repo-check")
+
+TMP_JSON="$(mktemp /tmp/codex-run.XXXXXX.jsonl)"
+TMP_LAST="$(mktemp /tmp/codex-run.XXXXXX.txt)"
+TMP_ERR="$(mktemp /tmp/codex-run.XXXXXX.err)"
+trap 'rm -f "$TMP_JSON" "$TMP_LAST" "$TMP_ERR"' EXIT
+
+CMD=("$CODEX_BIN" -C "$MOUNT_CWD" -s "$MOUNT_SANDBOX" "${EXTRA_TOP[@]}" exec)
+[[ "$MODE" != "exec" ]] && CMD+=("$MODE")
+CMD+=(-m "$SLUG" -c "model_reasoning_effort=\"$EFFORT\"" -c "service_tier=\"$SERVICE_TIER\"" --json -o "$TMP_LAST" "${EXTRA_EXEC[@]}")
+[[ -n "$SESSION_ID" ]] && CMD+=("$SESSION_ID")
+CMD+=("-")
+
+set +e
+if [[ -n "$PROMPT_ARG" ]]; then
+  printf '%s\n' "$PROMPT_ARG" | "${CMD[@]}" >"$TMP_JSON" 2>"$TMP_ERR"
+else
+  "${CMD[@]}" >"$TMP_JSON" 2>"$TMP_ERR"
+fi
+RC=$?
+set -e
+
+python3 - "$TMP_JSON" "$TMP_LAST" "$TMP_ERR" "$RC" "$SLUG" "$EFFORT" "$SANDBOX" "$SESSION_ID" <<'PY'
+import json, pathlib, sys
+jpath, lpath, epath, rc, slug, effort, sb, sid = sys.argv[1:]
+rc = int(rc)
+tid, u = sid or "-", {"in": 0, "cached": 0, "out": 0}
+for ln in pathlib.Path(jpath).read_text(errors="replace").splitlines():
+    if not ln.strip(): continue
+    try: ev = json.loads(ln)
+    except Exception: continue
+    if ev.get("type") == "thread.started": tid = ev.get("thread_id", tid)
+    elif ev.get("type") == "turn.completed" and isinstance(ev.get("usage"), dict):
+        u["in"] += ev["usage"].get("input_tokens", 0)
+        u["cached"] += ev["usage"].get("cached_input_tokens", 0)
+        u["out"] += ev["usage"].get("output_tokens", 0)
+print(f"[codex-run {'OK' if rc == 0 else f'ERR({rc})'}] model={slug} effort={effort} repo_access={sb} thread={tid} tokens(in={u['in']},cached={u['cached']},out={u['out']})")
+msg = pathlib.Path(lpath).read_text(errors="replace").strip()
+if msg: print(msg)
+if rc != 0:
+    err = "\n".join(l for l in pathlib.Path(epath).read_text(errors="replace").splitlines() if not l.startswith("warning: Codex could not find bubblewrap"))
+    if err.strip(): print(err, file=sys.stderr)
+sys.exit(rc)
+PY

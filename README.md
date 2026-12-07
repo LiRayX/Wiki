@@ -1,0 +1,24 @@
+# Wiki
+
+个人公开知识库与实用工具沉淀，涵盖 AI 编码工具链（Antigravity / Codex）、网络与代理排查、订阅与日常工程实践等。
+
+---
+
+## 全站索引
+
+### 1. Antigravity（AGY）专栏 — [`Antigravity/`](./Antigravity/README.md)
+
+| 模块 | 类型 | 说明 | 文档入口 |
+| :--- | :--- | :--- | :--- |
+| **AGY Cockpit** | 插件 / Sidecar UI | 实时监控上下文压缩、Token 用量、模型配额、Git 漂移与 Smart Handoff | [`Antigravity/agy-cockpit/README.md`](./Antigravity/agy-cockpit/README.md) |
+| **Codex Collaboration** | Skill（含 `/swarm` 混编） | AGY × Codex 跨智能体协同（分层路由、开放黑板、原生并发扇出与官方 `/swarm` 异构混编） | [`Antigravity/codex-collab/SKILL.md`](./Antigravity/codex-collab/SKILL.md) / [`协同模式参考`](./Antigravity/codex-collab/references/collaboration-patterns.md) |
+| **PPTX Preview** | 插件 / MCP App | Antigravity 2.0 本地 `.pptx` 默认预览器，支持缩略图、备注、检索与演示模式 | [`Antigravity/pptx-preview/README.md`](./Antigravity/pptx-preview/README.md) |
+| **Huawei PPTX** | Skill | 华为红风格可编辑 PowerPoint（`.pptx`）生成、改版与校验脚本 | [`Antigravity/huawei-pptx/SKILL.md`](./Antigravity/huawei-pptx/SKILL.md) / [`版式参考`](./Antigravity/huawei-pptx/references/layouts.md) |
+| **网络代理排查指南** | 实战排查手册 | 基于 WSL2（`mirrored` 镜像网络）+ Clash Verge 的代理排查与四步诊断 | [`Antigravity/proxy-troubleshooting.md`](./Antigravity/proxy-troubleshooting.md) |
+
+---
+
+## 规划中的板块（待补充）
+
+- **订阅与支付指南**：如何付费订阅 ChatGPT / Codex 与 Gemini
+- **更多实践记录**：持续更新中
