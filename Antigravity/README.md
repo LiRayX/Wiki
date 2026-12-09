@@ -7,6 +7,7 @@
 | 名称 | 类型 | 核心能力 | 入口文档 |
 | :--- | :--- | :--- | :--- |
 | **AGY Cockpit** (`agy-cockpit/`) | 插件 & Sidecar UI | 监控上下文压缩等级、累计 Token 消耗、5 小时/周模型配额、Git 漂移与两步式 Smart Handoff | [README.md](./agy-cockpit/README.md) |
+| **AGY Sidebar Quota** (`agy-sidebar-quota/`) | 侧边栏增强脚本 | 通过本地 CDP 在 Antigravity 左下角侧边栏嵌入 `5h` / `7d` 模型额度与重置倒计时面板（兼容 WSL 底部行布局） | [README.md](./agy-sidebar-quota/README.md) |
 | **Codex Collaboration** (`codex-collab/`) | Skill | AGY × Codex 跨智能体协同（`GPT-6.2-Astra` / `Sol` / `Terra` 分层路由、开放黑板、原生并发扇出与官方 `/swarm` 异构混编） | [SKILL.md](./codex-collab/SKILL.md) · [协同模式](./codex-collab/references/collaboration-patterns.md) |
 | **PPTX Preview** (`pptx-preview/`) | 插件 & MCP App | 注册为默认 `.pptx` 预览器，提供原生 OOXML 渲染、缩略图、演讲者备注、全文检索与演示模式 | [README.md](./pptx-preview/README.md) |
 | **Huawei PPTX** (`huawei-pptx/`) | Skill | 生成或改版华为红风格可编辑 `.pptx`，含版式参考与自动校验脚本 | [SKILL.md](./huawei-pptx/SKILL.md) · [版式参考](./huawei-pptx/references/layouts.md) |
