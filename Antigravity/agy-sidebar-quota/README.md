@@ -51,6 +51,9 @@ powershell -ExecutionPolicy Bypass -File .\manage.ps1 -Action Uninstall
 
 ## 更新记录
 
+### 2026-12-12
+- **适配 Antigravity 本地页面改用 `http://127.0.0.1` 协议**：更新 `quota.mjs` 的 `listDesktopPages()` 过滤逻辑，同时允许 `http:` 与 `https:` 协议并兼容回环主机名（`127.0.0.1` / `localhost` / `[::1]`），解决新版 Antigravity 升级后因仅匹配 `https:` 导致脚本未注入的问题。
+
 ### 2026-12-09
 - **修复新版侧边栏横向行布局导致的面板挤压与数字重叠**：新版 Antigravity 将 `[data-testid="settings-button"]` 与 `WSL` 状态标签放入同一横向 Flex 容器（`div.flex.items-center.min-w-0`）。新增 `findMountAnchor()`，在挂载前自动向上跳过横向 `flex` / `inline-flex`（`row*`）容器，确保 `#agy-sidebar-quota` 始终完整插入到侧边栏底部纵向容器（`flex-col`）中、位于 Settings 整行正上方。
 - **样式与对齐优化**：为面板添加 `align-self: stretch` 并调整水平外边距与 Settings 按钮左对齐，防止标题行折行挤压刷新按钮。

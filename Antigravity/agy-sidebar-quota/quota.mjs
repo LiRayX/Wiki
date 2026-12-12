@@ -21,7 +21,8 @@ async function listDesktopPages() {
       if (target.type !== 'page' || !/\bAntigravity(?:\s+\(WSL:[^)]+\))?$/i.test(target.title || '')) return [];
       const page = URL.parse(target.url);
       const websocket = URL.parse(target.webSocketDebuggerUrl);
-      if (page?.protocol !== 'https:' || page.hostname !== '127.0.0.1' ||
+      const isLoopback = page?.hostname === '127.0.0.1' || page?.hostname === 'localhost' || page?.hostname === '[::1]';
+      if (!['http:', 'https:'].includes(page?.protocol) || !isLoopback ||
           websocket?.origin !== `ws://127.0.0.1:${port}` || websocket.pathname !== `/devtools/page/${target.id}`) return [];
       return [{ key: `${port}/${target.id}/${page.origin}`, url: websocket.href, pageOrigin: page.origin }];
     });
