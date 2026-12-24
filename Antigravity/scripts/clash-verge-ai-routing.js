@@ -229,9 +229,16 @@ function main(config) {
     "antigravity-unleash.goog", "aicode.googleapis.com", "businessaicode.googleapis.com",
     "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com",
     "feedback-pa.googleapis.com", "firebaselogging-pa.googleapis.com",
+    "jetski-webchannel.googleapis.com", "turn.goog", "stun.l.google.com",
     "antigravity-cli-auto-updater-974169037036.us-central1.run.app",
     "antigravity-hub-auto-updater-974169037036.us-central1.run.app"
   ]);
+  // WSL2 TPROXY 转发的 Google STUN/TURN 裸 IP 流量同步跟随 Antigravity 组，无需额外切主策略组。
+  for (const cidr of ["74.125.247.0/24", "74.125.250.0/24"]) {
+    const rule = "IP-CIDR," + cidr + "," + agy + ",no-resolve";
+    rules.push(rule);
+    replaced.add(rule);
+  }
   addRules(github, "DOMAIN-SUFFIX", [
     "github.com", "githubusercontent.com", "githubassets.com", "github.io",
     "github.dev", "githubapp.com", "githubcopilot.com", "githubnext.com",

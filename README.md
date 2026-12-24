@@ -17,3 +17,4 @@
 | **Huawei PPTX** | Skill | 华为红风格可编辑 PowerPoint（`.pptx`）生成、改版与校验脚本 | [`Antigravity/huawei-pptx/SKILL.md`](./Antigravity/huawei-pptx/SKILL.md) / [`版式参考`](./Antigravity/huawei-pptx/references/layouts.md) |
 | **网络代理排查指南** | 实战排查手册 | 基于 WSL2（`mirrored` 镜像网络）+ Clash Verge 的代理排查、四步诊断与全局扩展分流脚本 | [`Antigravity/proxy-troubleshooting.md`](./Antigravity/proxy-troubleshooting.md) / [`Clash Verge 扩展脚本`](./Antigravity/scripts/clash-verge-ai-routing.js) |
 | **远程控制（Remote Control）** | 使用指南 | 官方网页版（`antigravity.google.com/remote`）、iOS MultiGravity App 与 WSL 配对注意事项 | [`Antigravity/remote-control.md`](./Antigravity/remote-control.md) |
+| **iOS Loon 分流规则集** | Loon 远程规则 | 托管于 GitHub Raw 的 Antigravity（含 WebRTC STUN/TURN）、AI、GitHub、流媒体与国内直连分流规则集 | [`Antigravity/loon/README.md`](./Antigravity/loon/README.md) |

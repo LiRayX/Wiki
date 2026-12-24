@@ -1,0 +1,3 @@
+# 中国大陆 IP 兜底直连规则（放在 Loon [Remote Rule] 最末尾，在所有海外域名与国内域名规则之后、FINAL 之前生效）
+# 注意：不要直接把 GEOIP,CN 写进本地 [Rule]，因为 Loon 本地 [Rule] 优先级高于 [Remote Rule]，会导致海外域名也触发本地 DNS 解析！
+GEOIP,CN

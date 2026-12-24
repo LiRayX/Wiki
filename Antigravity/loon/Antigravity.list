@@ -1,0 +1,42 @@
+# Antigravity Desktop / iOS Mobile / Remote Control (WebChannel + WebRTC STUN/TURN)
+# 维护源：https://github.com/LiRayX/Wiki/blob/main/Antigravity/loon/Antigravity.list
+# 建议策略组：Antigravity（选日本/美国/新加坡支持 UDP 的稳定节点，避开香港）
+# 注意：必须在 Loon [General] 关闭 disable-stun（disable-stun = false）并开启 allow-udp-proxy = true
+
+# --- 核心产品与官网 ---
+DOMAIN-SUFFIX,antigravity.google
+DOMAIN-SUFFIX,antigravity.google.com
+DOMAIN,antigravity-unleash.goog
+
+# --- 后端 API / 模型与远程插件 ---
+DOMAIN,aicode.googleapis.com
+DOMAIN,businessaicode.googleapis.com
+DOMAIN,cloudcode-pa.googleapis.com
+DOMAIN,daily-cloudcode-pa.googleapis.com
+DOMAIN,generativelanguage.googleapis.com
+DOMAIN,feedback-pa.googleapis.com
+DOMAIN,firebaselogging-pa.googleapis.com
+
+# --- iOS Remote Control 信令（决定 Connecting 唤醒与握手速度）---
+DOMAIN,jetski-webchannel.googleapis.com
+
+# --- Google 登录 / OAuth 令牌刷新 / 遥测 ---
+DOMAIN,oauth2.googleapis.com
+DOMAIN,www.googleapis.com
+DOMAIN,play.googleapis.com
+
+# --- 更新器 ---
+DOMAIN,antigravity-cli-auto-updater-974169037036.us-central1.run.app
+DOMAIN,antigravity-hub-auto-updater-974169037036.us-central1.run.app
+
+# --- WebRTC STUN / TURN 打洞与中继（UDP 3478/19302 + TCP 443/3478）---
+DOMAIN,turn.goog
+DOMAIN-SUFFIX,turn.goog
+DOMAIN,stun.l.google.com
+DOMAIN-SUFFIX,stun.l.google.com
+DOMAIN,stun1.l.google.com
+DOMAIN,stun2.l.google.com
+DOMAIN,stun3.l.google.com
+DOMAIN,stun4.l.google.com
+IP-CIDR,74.125.247.0/24,no-resolve
+IP-CIDR,74.125.250.0/24,no-resolve

@@ -1,0 +1,20 @@
+# GitHub 专属规则（与 Antigravity/scripts/clash-verge-ai-routing.js 保持一致）
+# 维护源：https://github.com/LiRayX/Wiki/blob/main/Antigravity/loon/GitHub.list
+# 建议策略组：GitHub
+
+DOMAIN-SUFFIX,github.com
+DOMAIN-SUFFIX,githubusercontent.com
+DOMAIN-SUFFIX,githubassets.com
+DOMAIN-SUFFIX,github.io
+DOMAIN-SUFFIX,github.dev
+DOMAIN-SUFFIX,githubapp.com
+DOMAIN-SUFFIX,githubcopilot.com
+DOMAIN-SUFFIX,githubnext.com
+DOMAIN-SUFFIX,githubstatus.com
+DOMAIN-SUFFIX,githubuniverse.com
+DOMAIN-SUFFIX,github.blog
+DOMAIN-SUFFIX,github.community
+DOMAIN-SUFFIX,githubpreview.dev
+DOMAIN-SUFFIX,ghcr.io
+DOMAIN-SUFFIX,gh.io
+DOMAIN-SUFFIX,git.io
