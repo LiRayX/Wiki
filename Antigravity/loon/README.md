@@ -21,11 +21,11 @@
 
 [Proxy Group]
 # 唯一总开关（默认选 🇸🇬 新加坡 fallback 组；也可在此一键切其他国家组或任意单节点，全局联动）
-🚀 默认节点 = select,🇸🇬 新加坡,🇯🇵 日本,🇺🇸 美国,🇰🇷 韩国,🇹🇼 台湾,🇬🇧 英国,🇭🇰 香港,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Final.png
+🚀 默认节点 = select,🇸🇬 新加坡,🇯🇵 日本,🇺🇸 美国,🇰🇷 韩国,🏝️ 台湾,🇬🇧 英国,🇭🇰 香港,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Final.png
 # 业务分流组（AI 与 Antigravity 合并为 AI-AGY，默认全部跟随 🚀 默认节点）
-AI-AGY = select,🚀 默认节点,🇸🇬 新加坡,🇯🇵 日本,🇺🇸 美国,🇰🇷 韩国,🇹🇼 台湾,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/OpenAI.png
-GitHub = select,🚀 默认节点,🇸🇬 新加坡,🇯🇵 日本,🇺🇸 美国,🇰🇷 韩国,🇹🇼 台湾,🇬🇧 英国,🇭🇰 香港,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Global.png
-流媒体 = select,🚀 默认节点,🇸🇬 新加坡,🇺🇸 美国,🇯🇵 日本,🇭🇰 香港,🇹🇼 台湾,🇰🇷 韩国,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Streaming.png
+AI-AGY = select,🚀 默认节点,🇸🇬 新加坡,🇯🇵 日本,🇺🇸 美国,🇰🇷 韩国,🏝️ 台湾,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/OpenAI.png
+GitHub = select,🚀 默认节点,🇸🇬 新加坡,🇯🇵 日本,🇺🇸 美国,🇰🇷 韩国,🏝️ 台湾,🇬🇧 英国,🇭🇰 香港,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Global.png
+流媒体 = select,🚀 默认节点,🇸🇬 新加坡,🇺🇸 美国,🇯🇵 日本,🇭🇰 香港,🏝️ 台湾,🇰🇷 韩国,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Streaming.png
 
 [Rule]
 # 仅保留 FINAL 兜底，所有分流交由下方 [Remote Rule] 按顺序匹配

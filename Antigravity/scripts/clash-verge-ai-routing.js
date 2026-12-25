@@ -34,7 +34,7 @@ function main(config) {
     ["JP", "🇯🇵 日本", "日本|东京|東京|大阪|京都|名古屋|福冈|福岡|横滨|橫濱", "JP|JPN|Japan|Tokyo|Osaka|Kyoto|Nagoya|Fukuoka|NRT|KIX|TYO"],
     ["US", "🇺🇸 美国", "美国|美國|美西|美东|美東|洛杉矶|洛杉磯|凤凰城|鳳凰城|旧金山|舊金山|圣何塞|聖荷西|西雅图|西雅圖|纽约|紐約|芝加哥|达拉斯|達拉斯|拉斯维加斯|硅谷", "US|USA|U[.]S[.]?(?:A[.]?)?|United[ _-]*States|Los[ _-]*Angeles|Phoenix|San[ _-]*(?:Jose|Francisco)|Seattle|New[ _-]*York|Chicago|Dallas|LAX|PHX|SJC|SFO|NYC"],
     ["KR", "🇰🇷 韩国", "韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川", "KR|KOR|(?:South[ _-]*)?Korea|Seoul|Busan|Incheon|ICN"],
-    ["TW", "🇹🇼 台湾", "台湾|台灣|臺灣|台北|臺北|台中|臺中|高雄|新北", "TW|TWN|Taiwan|Taipei|TPE|Kaohsiung"],
+    ["TW", "🏝️ 台湾", "🇹🇼|台湾|台灣|臺灣|台北|臺北|台中|臺中|高雄|新北", "TW|TWN|Taiwan|Taipei|TPE|Kaohsiung"],
     ["GB", "🇬🇧 英国", "英国|英國|伦敦|倫敦|曼彻斯特", "UK|GBR|United[ _-]*Kingdom|Britain|England|London|Manchester|LHR"],
     ["HK", "🇭🇰 香港", "香港|港岛|港島|九龙|九龍|新界", "HK|HKG|Hong[ _-]*Kong|Kowloon"],
     ["CA", "🇨🇦 加拿大", "加拿大|温哥华|溫哥華|多伦多|多倫多|蒙特利尔|蒙特利爾", "CA|CAN|Canada|Vancouver|Toronto|Montreal|YVR|YYZ"],
@@ -144,7 +144,7 @@ function main(config) {
     }
     return g.type === "fallback" && g.url === TEST_URL && g["expected-status"] === "204" &&
       g.interval === 120 && g.timeout === 5000 && g.lazy === true &&
-      (label === "全部节点" || label === other.label || /^(?:\uD83C[\uDDE6-\uDDFF]){2} /.test(label));
+      (label === "全部节点" || label === other.label || regions.some(r => r.label === label) || /^(?:\uD83C[\uDDE6-\uDDFF]){2} /.test(label));
   }
   const previousSites = new Set();
   const previousNames = new Map(), renamed = new Map();
