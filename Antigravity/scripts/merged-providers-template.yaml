@@ -15,6 +15,7 @@ proxy-providers:
     type: http
     url: "<SUB_URL_1>"
     path: ./providers/baobeiyun.yaml
+    proxy: DIRECT
     interval: 43200
     header:
       User-Agent:
@@ -30,6 +31,7 @@ proxy-providers:
     type: http
     url: "<SUB_URL_2>"
     path: ./providers/sanmao2.yaml
+    proxy: DIRECT
     interval: 43200
     header:
       User-Agent:
