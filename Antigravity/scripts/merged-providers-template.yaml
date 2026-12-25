@@ -1,0 +1,92 @@
+# Clash Verge Rev / Mihomo 本地多机场合并订阅模板（零第三方转换站、自动定时同步）
+# 使用方式：
+#   1. 将下方 <SUB_URL_1> / <SUB_URL_2> 替换为你的真实订阅链接（切勿将含真实 Token 的文件上传到公开仓库）
+#   2. 在 Clash Verge -> 订阅 -> 新建(Local) 导入本文件，并启用全局扩展脚本 clash-verge-ai-routing.js
+#   3. 即可在同一个 ⭐ 优质节点 / AI-AGY / 国家策略组中同时使用两家机场全部节点，每 12 小时自动更新
+
+mixed-port: 7897
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+proxy-providers:
+  baobeiyun:
+    type: http
+    url: "<SUB_URL_1>"
+    path: ./providers/baobeiyun.yaml
+    interval: 43200
+    header:
+      User-Agent:
+        - "clash-verge/v2.4.0"
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+    exclude-filter: "(?i:剩余流量|流量重置|套餐到期|只有新加坡|直连地址|TG群|返佣|无法使用|升级客户端|更新软件|建议.*更新)"
+    override:
+      additional-prefix: "[宝贝云] "
+  sanmao2:
+    type: http
+    url: "<SUB_URL_2>"
+    path: ./providers/sanmao2.yaml
+    interval: 43200
+    header:
+      User-Agent:
+        - "clash-verge/v2.4.0"
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+    exclude-filter: "(?i:剩余流量|流量重置|套餐到期|只有新加坡|直连地址|TG群|返佣|无法使用|升级客户端|更新软件|建议.*更新)"
+    override:
+      additional-prefix: "[三毛2] "
+
+proxy-groups:
+  - name: 默认代理
+    type: select
+    use:
+      - baobeiyun
+      - sanmao2
+
+rule-providers:
+  private:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/private.txt"
+    path: ./ruleset/private.yaml
+    interval: 86400
+  cncidr:
+    type: http
+    behavior: ipcidr
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/cncidr.txt"
+    path: ./ruleset/cncidr.yaml
+    interval: 86400
+  lancidr:
+    type: http
+    behavior: ipcidr
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/lancidr.txt"
+    path: ./ruleset/lancidr.yaml
+    interval: 86400
+  direct:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/direct.txt"
+    path: ./ruleset/direct.yaml
+    interval: 86400
+  proxy:
+    type: http
+    behavior: domain
+    url: "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/proxy.txt"
+    path: ./ruleset/proxy.yaml
+    interval: 86400
+
+rules:
+  - RULE-SET,private,DIRECT
+  - RULE-SET,lancidr,DIRECT,no-resolve
+  - AND,((DST-PORT,443),(NETWORK,UDP)),REJECT
+  - RULE-SET,direct,DIRECT
+  - RULE-SET,proxy,默认代理
+  - RULE-SET,cncidr,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,默认代理

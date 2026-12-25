@@ -60,4 +60,7 @@ https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/GeoIPCN.list
    - 务必启用 `Direct.list` + `China_Domain.list`（**先按域名直连**，不能只靠 `GEOIP,CN`，否则阿里系海外/Anycast CDN 易漏网落入 `FINAL`）。
    - 关闭会劫持全部 DNS 到海外代理的 `Prevent_DNS_Leaks.lpx`（`enabled=false`）；国内域名走系统/国内 DNS，海外规则命中的域名由代理节点远端解析，兼顾不误判与无 DNS 泄漏。
    - 不要把 `GEOIP,CN` 写进本地 `[Rule]`，必须放在 `[Remote Rule]` 最末尾（即本仓库 `GeoIPCN.list`）。
-3. **安全提醒**：本目录仅托管公开规则集，**切勿把含机场订阅 Token 或 MitM CA 私钥的完整 `.conf` 提交到公开仓库**。
+3. **多机场本地合并与格式转换（零第三方转换站）**：
+   - 在 Loon `[Remote Proxy]` 同时开启多条 `enabled=true` 订阅即可自动聚合到同一个 `⭐ 优质节点` 及国家 `fallback` 组。
+   - 若某机场自带的 Loon 模板有语法问题（例如 V2Board 输出空 `flow=` / 缺引号 UUID 导致解析为 0 节点），可在订阅链接后加 `&flag=shadowrocket` 并在该行加上 `parser-enabled=true`，即可由 `[General]` 中自带的 `sub-store-parser.loon.min.js` 在本机直接完成标准转换（无需经过任何在线转换服务）。
+4. **安全提醒**：本目录仅托管公开规则集，**切勿把含机场订阅 Token 或 MitM CA 私钥的完整 `.conf` 提交到公开仓库**。

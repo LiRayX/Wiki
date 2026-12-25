@@ -103,7 +103,7 @@ function main(config) {
       regions.push(region);
     }
   }
-  const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|建议.*更新.*订阅|更新订阅|更新软件|升级客户端|无法使用|Traffic Left|Expire Date|Reset Date/i;
+  const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|建议.*更新.*订阅|更新订阅|更新软件|升级客户端|无法使用|只有新加坡|直连地址|TG群|返佣|Traffic Left|Expire Date|Reset Date/i;
   const reserved = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|COMPATIBLE|GLOBAL|MATCH)$/i;
   const udpDisabled = new Set(list(config.proxies)
     .filter(p => p && typeof p.name === "string" && p.udp === false)
