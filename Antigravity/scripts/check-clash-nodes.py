@@ -24,6 +24,7 @@ import concurrent.futures
 import glob
 import json
 import os
+import random
 import re
 import shutil
 import signal
@@ -101,16 +102,17 @@ def resolve_profile(verge_dir, profile_arg):
     return item.get("name") or item.get("uid"), os.path.join(verge_dir, "profiles", item["file"])
 
 
-def find_free_ports(count, start=18300):
+def find_free_ports(count):
+    """使用 connect_ex 探测避免在 WSL2 mirrored 模式下用 Linux bind() 抢占随后要给 Windows .exe 绑定的端口。"""
+    base = random.randint(24000, 44000 - count - 10)
     ports = []
-    p = start
-    while len(ports) < count and p < 60000:
+    p = base
+    while len(ports) < count and p < 49000:
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(0.05)
         try:
-            s.bind(("127.0.0.1", p))
-            ports.append(p)
-        except OSError:
-            pass
+            if s.connect_ex(("127.0.0.1", p)) != 0:
+                ports.append(p)
         finally:
             s.close()
         p += 1
@@ -219,9 +221,11 @@ def detect_win_temp_dir(verge_dir=None):
 def run_benchmark(proxies, mihomo_bin, timeout_ms=3500, workers=16, verge_dir=None):
     base_tmp = detect_win_temp_dir(verge_dir) if is_windows_exe(mihomo_bin) else "/tmp"
 
-    tmp_dir = os.path.join(base_tmp, f"mihomo_check_{os.getpid()}")
+    run_tag = f"mihomo_check_{os.getpid()}"
+    tmp_dir = os.path.join(base_tmp, run_tag)
     os.makedirs(tmp_dir, exist_ok=True)
     proc = None
+    win_exe = is_windows_exe(mihomo_bin)
 
     def cleanup(*_):
         nonlocal proc
@@ -255,7 +259,7 @@ def run_benchmark(proxies, mihomo_bin, timeout_ms=3500, workers=16, verge_dir=No
         cfg = {
             "allow-lan": False,
             "mode": "rule",
-            "log-level": "silent",
+            "log-level": "error",
             "ipv6": False,
             "external-controller": f"127.0.0.1:{api_port}",
             "listeners": listeners,
@@ -268,31 +272,39 @@ def run_benchmark(proxies, mihomo_bin, timeout_ms=3500, workers=16, verge_dir=No
 
         arg_dir = to_win_path(tmp_dir) if is_windows_exe(mihomo_bin) else tmp_dir
         arg_cfg = to_win_path(cfg_path) if is_windows_exe(mihomo_bin) else cfg_path
+        log_path = os.path.join(tmp_dir, "mihomo.log")
+        log_f = open(log_path, "w", encoding="utf-8")
         proc = subprocess.Popen(
             [mihomo_bin, "-d", arg_dir, "-f", arg_cfg],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+            stdout=log_f,
+            stderr=subprocess.STDOUT,
         )
 
-        # Wait for controller
+        # Wait for controller (bypass any HTTP_PROXY env var!)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         ready = False
         for _ in range(50):
+            if proc.poll() is not None:
+                break
             try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{api_port}/version", timeout=1) as r:
+                with opener.open(f"http://127.0.0.1:{api_port}/version", timeout=1) as r:
                     if r.status == 200:
                         ready = True
                         break
             except Exception:
                 time.sleep(0.15)
+        log_f.close()
         if not ready:
-            raise RuntimeError("临时 Mihomo 进程启动失败")
+            err_detail = open(log_path, encoding="utf-8", errors="replace").read().strip()
+            raise RuntimeError(f"临时 Mihomo 进程启动失败 (rc={proc.poll()}): {err_detail[-400:]}")
 
         # Phase 1: HTTP 204 delay across all nodes
         def delay_one(p):
             q = urllib.parse.quote(p["name"], safe="")
             url = f"http://127.0.0.1:{api_port}/proxies/{q}/delay?timeout={timeout_ms}&url=https://www.gstatic.com/generate_204"
             try:
-                with urllib.request.urlopen(url, timeout=timeout_ms / 1000 + 2) as r:
+                with opener.open(url, timeout=timeout_ms / 1000 + 2) as r:
                     return p["name"], json.loads(r.read().decode()).get("delay", -1)
             except Exception:
                 return p["name"], -1
@@ -349,7 +361,7 @@ def run_benchmark(proxies, mihomo_bin, timeout_ms=3500, workers=16, verge_dir=No
 
             # 4. OpenAI / Claude / CloudCode quick status
             def hc(u):
-                rc_h, out_h = curl_text(port, u, timeout=4, extra=("-o", "/dev/null", "-w", "%{http_code}"))
+                rc_h, out_h = curl_text(port, u, timeout=6, extra=("-o", "/dev/null", "-w", "%{http_code}"))
                 return out_h.strip() if rc_h == 0 else f"E{rc_h}"
 
             oai = hc("https://api.openai.com/v1/models")
