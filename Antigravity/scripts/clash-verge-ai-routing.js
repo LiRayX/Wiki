@@ -1,21 +1,11 @@
 // Clash Verge Rev / Mihomo 扩展脚本。用本文件全文替换原脚本，启用规则模式。
 function main(config) {
-  // 首次选择。填 "QUALITY" 默认选优质节点组，或填下表地区码（如 "US"、"JP"），缺少时默认 REJECT。
+  // 首次选择。填 "MAIN" 默认跟随总开关「🚀 默认节点」，或填下表地区码（如 "SG"、"JP"、"US"），缺少时默认 REJECT。
   // FIRST 选第一个有静态节点的地区，纯外部订阅选全部地区。已保存的手动选择可能优先。
-  // MEDIA 是所有流媒体共用的默认策略，例如 "QUALITY"、"HK" 或 "JP"。
-  const DEFAULTS = { AI_AGY: "QUALITY", GitHub: "QUALITY", MEDIA: "QUALITY" };
-  const QUALITY_GROUP_NAME = "⭐ 优质节点";
-  // 优质节点组采用「宽进严出」策略，切换任意机场订阅均自动生效：
-  // 1. 正向放行：对 AI / Antigravity / 流媒体友好的主流地区（顺序同时决定组内默认排序）
-  const QUALITY_REGIONS = ["KR", "JP", "SG", "US", "TW", "GB"];
-  // 2. 负向黑名单：通用排除（IPv6/回国/校园/游戏）+ 实测踩雷节点（换新机场后可跑 check-clash-nodes 补充）
-  const QUALITY_EXCLUDE = /IPv6|回国|校园|游戏|🎮|\bGAME\b|日本aws-2|新加坡移动优化|日本电信优化/i;
-  // 3. 高倍率降权：命中此正则的节点仍会保留在优质组，但自动沉底至末尾，避免默认选中误耗流量
-  const QUALITY_HIGH_RATE = /(?:[5-9]|[1-9]\d)\s*(?:x|倍)/i;
-  // 4. 可选置顶偏好（仅当订阅中存在同名节点时生效，换其他机场自动忽略）
-  const QUALITY_PIN_TOP = [
-    "韩国", "美国洛杉矶-1", "美国 凤凰城 03", "美国 凤凰城 01", "美国 凤凰城 02", "英国"
-  ];
+  // MAIN 为唯一总开关「🚀 默认节点」的默认地区（默认 "SG" 即 🇸🇬 新加坡 fallback 组）。
+  const DEFAULTS = { MAIN: "SG", AI_AGY: "MAIN", GitHub: "MAIN", MEDIA: "MAIN" };
+  const MAIN_GROUP_NAME = "🚀 默认节点";
+  const LEGACY_GROUPS = ["⭐ 优质节点", "默认代理"];
   const NODE_REGION = {
     // 按完整节点名指定地区，优先级最高。确认实际出口后再填写。
     // "香港中转 → 美国 01": "US",
@@ -27,7 +17,7 @@ function main(config) {
   ];
   // 仅影响外部 proxy-providers。脚本运行时看不到远程节点，按此表预建地区。
   // 普通 proxies 订阅按实际节点建组，不受此表限制。
-  const PROVIDER_REGIONS = ["US", "HK", "TW", "JP", "SG", "KR", "GB", "DE", "CA", "AU"];
+  const PROVIDER_REGIONS = ["SG", "JP", "US", "KR", "TW", "GB", "HK", "CA"];
   const TEST_URL = "https://www.gstatic.com/generate_204";
   const oldAI = ["🇺🇸 AI-US-AUTO", "🇸🇬 AI-AUTO"];
   const list = value => Array.isArray(value) ? value : [];
@@ -40,16 +30,16 @@ function main(config) {
   // 每行依次为地区码、显示名称、中文名及城市、英文名及常见缩写。
   // 英文匹配只在字母边界生效，可以识别 US01、SG_02，避免将 AUS 当成 US。
   const regions = [
-    ["US", "🇺🇸 美国", "美国|美國|美西|美东|美東|洛杉矶|洛杉磯|凤凰城|鳳凰城|旧金山|舊金山|圣何塞|聖荷西|西雅图|西雅圖|纽约|紐約|芝加哥|达拉斯|達拉斯|拉斯维加斯|硅谷", "US|USA|U[.]S[.]?(?:A[.]?)?|United[ _-]*States|Los[ _-]*Angeles|Phoenix|San[ _-]*(?:Jose|Francisco)|Seattle|New[ _-]*York|Chicago|Dallas|LAX|PHX|SJC|SFO|NYC"],
-    ["HK", "🇭🇰 香港", "香港|港岛|港島|九龙|九龍|新界", "HK|HKG|Hong[ _-]*Kong|Kowloon"],
-    ["TW", "🇹🇼 台湾", "台湾|台灣|臺灣|台北|臺北|台中|臺中|高雄|新北", "TW|TWN|Taiwan|Taipei|TPE|Kaohsiung"],
-    ["JP", "🇯🇵 日本", "日本|东京|東京|大阪|京都|名古屋|福冈|福岡|横滨|橫濱", "JP|JPN|Japan|Tokyo|Osaka|Kyoto|Nagoya|Fukuoka|NRT|KIX|TYO"],
     ["SG", "🇸🇬 新加坡", "新加坡|狮城|獅城|新国|新國", "SG|SGP|Singapore|SIN"],
+    ["JP", "🇯🇵 日本", "日本|东京|東京|大阪|京都|名古屋|福冈|福岡|横滨|橫濱", "JP|JPN|Japan|Tokyo|Osaka|Kyoto|Nagoya|Fukuoka|NRT|KIX|TYO"],
+    ["US", "🇺🇸 美国", "美国|美國|美西|美东|美東|洛杉矶|洛杉磯|凤凰城|鳳凰城|旧金山|舊金山|圣何塞|聖荷西|西雅图|西雅圖|纽约|紐約|芝加哥|达拉斯|達拉斯|拉斯维加斯|硅谷", "US|USA|U[.]S[.]?(?:A[.]?)?|United[ _-]*States|Los[ _-]*Angeles|Phoenix|San[ _-]*(?:Jose|Francisco)|Seattle|New[ _-]*York|Chicago|Dallas|LAX|PHX|SJC|SFO|NYC"],
     ["KR", "🇰🇷 韩国", "韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川", "KR|KOR|(?:South[ _-]*)?Korea|Seoul|Busan|Incheon|ICN"],
-    ["MO", "🇲🇴 澳门", "澳门|澳門", "MO|MAC|Macao|Macau"],
+    ["TW", "🇹🇼 台湾", "台湾|台灣|臺灣|台北|臺北|台中|臺中|高雄|新北", "TW|TWN|Taiwan|Taipei|TPE|Kaohsiung"],
     ["GB", "🇬🇧 英国", "英国|英國|伦敦|倫敦|曼彻斯特", "UK|GBR|United[ _-]*Kingdom|Britain|England|London|Manchester|LHR"],
-    ["DE", "🇩🇪 德国", "德国|德國|法兰克福|法蘭克福|柏林|慕尼黑", "DE|DEU|Germany|Frankfurt|Berlin|Munich|FRA"],
+    ["HK", "🇭🇰 香港", "香港|港岛|港島|九龙|九龍|新界", "HK|HKG|Hong[ _-]*Kong|Kowloon"],
     ["CA", "🇨🇦 加拿大", "加拿大|温哥华|溫哥華|多伦多|多倫多|蒙特利尔|蒙特利爾", "CA|CAN|Canada|Vancouver|Toronto|Montreal|YVR|YYZ"],
+    ["MO", "🇲🇴 澳门", "澳门|澳門", "MO|MAC|Macao|Macau"],
+    ["DE", "🇩🇪 德国", "德国|德國|法兰克福|法蘭克福|柏林|慕尼黑", "DE|DEU|Germany|Frankfurt|Berlin|Munich|FRA"],
     ["AU", "🇦🇺 澳大利亚", "澳大利亚|澳大利亞|澳洲|悉尼|雪梨|墨尔本|墨爾本", "AU|AUS|Australia|Sydney|Melbourne|SYD|MEL"],
     ["FR", "🇫🇷 法国", "法国|法國|巴黎|马赛|馬賽", "FR|France|Paris|Marseille|CDG"],
     ["NL", "🇳🇱 荷兰", "荷兰|荷蘭|阿姆斯特丹", "NL|NLD|Netherlands|Holland|Amsterdam|AMS"],
@@ -146,10 +136,10 @@ function main(config) {
   }
   function generated(g) {
     if (g.name === "Antigravity" && oldAI.includes(list(g.proxies)[0])) return true;
-    if (g["empty-fallback"] !== "REJECT") return false;
     const label = shortName(g.name);
+    if (g.type === "select" && (label === MAIN_GROUP_NAME || LEGACY_GROUPS.includes(label))) return true;
+    if (g["empty-fallback"] !== "REJECT") return false;
     if (g.type === "select") {
-      if (label === QUALITY_GROUP_NAME) return true;
       return list(g.proxies).includes("REJECT") && guarded.has(g.name);
     }
     return g.type === "fallback" && g.url === TEST_URL && g["expected-status"] === "204" &&
@@ -216,45 +206,28 @@ function main(config) {
   }
   if (!first && remote) first = addFallback("全部节点", []);
 
-  const qualityRegionRank = new Map(QUALITY_REGIONS.map((c, i) => [c, i]));
-  const pinRank = new Map(QUALITY_PIN_TOP.map((n, i) => [n, i]));
-  const qualityNodes = sorted
-    .map(item => item.name)
-    .filter(n => qualityRegionRank.has(nodeRegion.get(n)) && !udpDisabled.has(n) && !QUALITY_EXCLUDE.test(n))
-    .sort((a, b) => {
-      const pa = pinRank.has(a) ? pinRank.get(a) : 1e9;
-      const pb = pinRank.has(b) ? pinRank.get(b) : 1e9;
-      if (pa !== pb) return pa - pb;
-      const ha = QUALITY_HIGH_RATE.test(a) ? 1 : 0;
-      const hb = QUALITY_HIGH_RATE.test(b) ? 1 : 0;
-      if (ha !== hb) return ha - hb;
-      const ra = qualityRegionRank.get(nodeRegion.get(a));
-      const rb = qualityRegionRank.get(nodeRegion.get(b));
-      if (ra !== rb) return ra - rb;
-      return 0;
-    });
-  const qualityName = groupName(QUALITY_GROUP_NAME);
-  const qualityPatterns = QUALITY_REGIONS.map(c => byCode.get(c)).filter(Boolean).map(r => r.pattern);
-  const nonQualityDeny = ["HK", "MO", "CN"].map(c => byCode.get(c)).filter(Boolean).map(r => r.pattern);
-  const qualityProviderOpts = remote ? {
-    use: providers.slice(),
-    filter: "(?i:" + qualityPatterns.join("|") + ")",
-    "exclude-filter": "(?i:" + QUALITY_EXCLUDE.source + "|" + nonQualityDeny.join("|") + "|" + info.source + "|" + reserved.source + ")"
-  } : {};
-  const qualityGroup = {
-    name: qualityName,
+  // 唯一总开关「🚀 默认节点」：默认选 DEFAULTS.MAIN（🇸🇬 新加坡 fallback 组），同时允许一键切其他国家组或任意单节点。
+  const mainName = groupName(MAIN_GROUP_NAME);
+  const mainInitial = (DEFAULTS.MAIN === "FIRST" ? first : active.get(DEFAULTS.MAIN)) || first || "REJECT";
+  const mainGroup = {
+    name: mainName,
     type: "select",
-    proxies: qualityNodes.length ? qualityNodes.slice() : (remote ? [] : unique([...choices, ...nodes, "REJECT"])),
-    ...qualityProviderOpts,
+    proxies: unique([mainInitial, ...choices, ...nodes, "REJECT"]),
+    ...providerOptions(),
     "empty-fallback": "REJECT"
   };
+  for (const legacy of LEGACY_GROUPS) {
+    const old = previousNames.get(legacy);
+    if (old && old !== mainName && !names.has(old)) renamed.set(old, mainName);
+    if (legacy !== mainName && !names.has(legacy)) renamed.set(legacy, mainName);
+  }
 
   const sites = [];
   function site(label, preferred) {
     const name = groupName(label);
-    const initial = (preferred === "QUALITY" ? qualityName : preferred === "FIRST" ? first : active.get(preferred)) || qualityName || "REJECT";
+    const initial = (preferred === "MAIN" ? mainName : preferred === "FIRST" ? first : active.get(preferred)) || mainName || "REJECT";
     sites.push({
-      name, type: "select", proxies: unique([initial, qualityName, ...choices, ...nodes, "REJECT"]),
+      name, type: "select", proxies: unique([initial, mainName, ...choices, ...nodes, "REJECT"]),
       ...providerOptions(), "empty-fallback": "REJECT"
     });
     return name;
@@ -475,7 +448,7 @@ function main(config) {
       rules.push(next ? rule.slice(0, pos) + next + rule.slice(target.length) : rule);
     }
   }
-  // 让订阅默认 MATCH 主组（如三毛机场2.0）首位也接入 ⭐ 优质节点，实现单处切换全局联动。
+  // 让单机场订阅保留的默认 MATCH 主组（如三毛机场2.0）首位也接入 🚀 默认节点，实现单处切换全局联动。
   const matchRule = sourceRules.find(r => typeof r === "string" && /^MATCH,/i.test(r));
   const matchGroup = matchRule ? matchRule.split(",")[1].trim() : "";
   for (const group of keep) {
@@ -483,15 +456,15 @@ function main(config) {
       group.proxies = unique(group.proxies.map(n => renamed.get(n) || n));
     }
     if (group.type === "select" && group.name === matchGroup) {
-      group.proxies = unique([qualityName, ...list(group.proxies)]);
+      group.proxies = unique([mainName, ...list(group.proxies)]);
     }
     const selected = group["default-selected"];
     if (renamed.has(selected)) group["default-selected"] = renamed.get(selected);
   }
-  config["proxy-groups"] = [qualityGroup, ...sites, ...regionGroups, ...aliases, ...keep];
+  config["proxy-groups"] = [mainGroup, ...sites, ...regionGroups, ...aliases, ...keep];
   config.rules = rules;
   if (typeof console !== "undefined" && console.log) {
-    console.log("[地区分流] 优质节点 " + qualityNodes.length + "，静态节点 " + nodes.length +
+    console.log("[地区分流] 总开关 " + mainName + " -> " + mainInitial + "，静态节点 " + nodes.length +
       "，其中待确认 " + other.nodes.length + "，外部代理集合 " + providers.length + "。");
   }
   return config;

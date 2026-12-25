@@ -2,7 +2,7 @@
 # 使用方式：
 #   1. 将下方 <SUB_URL_1> / <SUB_URL_2> 替换为你的真实订阅链接（切勿将含真实 Token 的文件上传到公开仓库）
 #   2. 在 Clash Verge -> 订阅 -> 新建(Local) 导入本文件，并启用全局扩展脚本 clash-verge-ai-routing.js
-#   3. 即可在同一个 ⭐ 优质节点 / AI-AGY / 国家策略组中同时使用两家机场全部节点，每 12 小时自动更新
+#   3. 即可在同一个 🚀 默认节点（默认 🇸🇬 新加坡 fallback 组）/ AI-AGY / 国家策略组中同时使用两家机场全部节点，每 12 小时自动更新
 
 mixed-port: 7897
 allow-lan: false
