@@ -1,9 +1,20 @@
 // Clash Verge Rev / Mihomo 扩展脚本。用本文件全文替换原脚本，启用规则模式。
 function main(config) {
-  // 首次选择。填下表地区码即可指定默认地区，缺少该地区时默认 REJECT。
+  // 首次选择。填 "QUALITY" 默认选优质节点组，或填下表地区码（如 "US"、"JP"），缺少时默认 REJECT。
   // FIRST 选第一个有静态节点的地区，纯外部订阅选全部地区。已保存的手动选择可能优先。
-  // MEDIA 是所有流媒体共用的默认地区，例如 "HK" 或 "JP"。
-  const DEFAULTS = { AI: "US", AGY: "US", GitHub: "US", MEDIA: "US" };
+  // MEDIA 是所有流媒体共用的默认策略，例如 "QUALITY"、"HK" 或 "JP"。
+  const DEFAULTS = { AI_AGY: "QUALITY", GitHub: "QUALITY", MEDIA: "QUALITY" };
+  const QUALITY_GROUP_NAME = "⭐ 优质节点";
+  // 优质节点筛选：保留实测高可用、支持 Full-Cone UDP 的非香港/非IPv6节点（末尾附5倍率台湾原生按需手选）；
+  // 排除已知 Google CN 污染/丢包的日本aws-2、高丢包新加坡移动优化、慢速2倍率电信优化与香港/IPv6节点。
+  const QUALITY_INCLUDE = /(?:韩国|美国洛杉矶|美国\s*凤凰城\s*0[1-4]|英国|日本aws-(?!2\b)\d+|新加坡aws-|台湾原生)/i;
+  const QUALITY_EXCLUDE = /IPv6|日本aws-2|香港|移动优化|电信优化|加拿大/i;
+  // 优质组内默认排序优先级（排在前面的实测 1 倍率且延迟低/Full-Cone 零丢包；5 倍率排末尾避免误耗流量）
+  const QUALITY_ORDER = [
+    "韩国", "美国洛杉矶-1", "美国 凤凰城 03", "美国 凤凰城 01", "美国 凤凰城 02", "英国",
+    "日本aws-1", "日本aws-3", "新加坡aws-1", "新加坡aws-2", "美国 凤凰城 04",
+    "台湾原生01 5倍率", "台湾原生02 5倍率"
+  ];
   const NODE_REGION = {
     // 按完整节点名指定地区，优先级最高。确认实际出口后再填写。
     // "香港中转 → 美国 01": "US",
@@ -28,7 +39,7 @@ function main(config) {
   // 每行依次为地区码、显示名称、中文名及城市、英文名及常见缩写。
   // 英文匹配只在字母边界生效，可以识别 US01、SG_02，避免将 AUS 当成 US。
   const regions = [
-    ["US", "🇺🇸 美国", "美国|美國|美西|美东|美東|洛杉矶|洛杉磯|旧金山|舊金山|圣何塞|聖荷西|西雅图|西雅圖|纽约|紐約|芝加哥|达拉斯|達拉斯|拉斯维加斯|硅谷", "US|USA|U[.]S[.]?(?:A[.]?)?|United[ _-]*States|Los[ _-]*Angeles|San[ _-]*(?:Jose|Francisco)|Seattle|New[ _-]*York|Chicago|Dallas|LAX|SJC|SFO|NYC"],
+    ["US", "🇺🇸 美国", "美国|美國|美西|美东|美東|洛杉矶|洛杉磯|凤凰城|鳳凰城|旧金山|舊金山|圣何塞|聖荷西|西雅图|西雅圖|纽约|紐約|芝加哥|达拉斯|達拉斯|拉斯维加斯|硅谷", "US|USA|U[.]S[.]?(?:A[.]?)?|United[ _-]*States|Los[ _-]*Angeles|Phoenix|San[ _-]*(?:Jose|Francisco)|Seattle|New[ _-]*York|Chicago|Dallas|LAX|PHX|SJC|SFO|NYC"],
     ["HK", "🇭🇰 香港", "香港|港岛|港島|九龙|九龍|新界", "HK|HKG|Hong[ _-]*Kong|Kowloon"],
     ["TW", "🇹🇼 台湾", "台湾|台灣|臺灣|台北|臺北|台中|臺中|高雄|新北", "TW|TWN|Taiwan|Taipei|TPE|Kaohsiung"],
     ["JP", "🇯🇵 日本", "日本|东京|東京|大阪|京都|名古屋|福冈|福岡|横滨|橫濱", "JP|JPN|Japan|Tokyo|Osaka|Kyoto|Nagoya|Fukuoka|NRT|KIX|TYO"],
@@ -91,7 +102,7 @@ function main(config) {
       regions.push(region);
     }
   }
-  const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|Traffic Left|Expire Date|Reset Date/i;
+  const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|建议.*更新.*订阅|更新订阅|Traffic Left|Expire Date|Reset Date/i;
   const reserved = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|COMPATIBLE|GLOBAL|MATCH)$/i;
   const fixed = new Map(Object.entries(NODE_REGION).filter(([, code]) => byCode.has(code)));
   const sortKey = n => n.toLowerCase().replace(/[0-9]+/g, s => s.padStart(10, "0"));
@@ -127,6 +138,7 @@ function main(config) {
     if (g["empty-fallback"] !== "REJECT") return false;
     const label = shortName(g.name);
     if (g.type === "select") {
+      if (label === QUALITY_GROUP_NAME) return true;
       return list(g.proxies).includes("REJECT") && guarded.has(g.name);
     }
     return g.type === "fallback" && g.url === TEST_URL && g["expected-status"] === "204" &&
@@ -193,20 +205,48 @@ function main(config) {
   }
   if (!first && remote) first = addFallback("全部节点", []);
 
+  const orderMap = new Map(QUALITY_ORDER.map((n, i) => [n, i]));
+  const qualityNodes = sorted
+    .map(item => item.name)
+    .filter(n => QUALITY_INCLUDE.test(n) && !QUALITY_EXCLUDE.test(n))
+    .sort((a, b) => {
+      const ia = orderMap.has(a) ? orderMap.get(a) : 1e9;
+      const ib = orderMap.has(b) ? orderMap.get(b) : 1e9;
+      return ia !== ib ? ia - ib : 0;
+    });
+  const qualityName = groupName(QUALITY_GROUP_NAME);
+  const qualityProviderOpts = remote ? {
+    use: providers.slice(),
+    filter: "(?i:" + QUALITY_INCLUDE.source + ")",
+    "exclude-filter": "(?i:" + QUALITY_EXCLUDE.source + "|" + info.source + "|" + reserved.source + ")"
+  } : {};
+  const qualityGroup = {
+    name: qualityName,
+    type: "select",
+    proxies: qualityNodes.length ? qualityNodes.slice() : (remote ? [] : unique([...choices, ...nodes, "REJECT"])),
+    ...qualityProviderOpts,
+    "empty-fallback": "REJECT"
+  };
+
   const sites = [];
   function site(label, preferred) {
     const name = groupName(label);
-    const initial = (preferred === "FIRST" ? first : active.get(preferred)) || "REJECT";
+    const initial = (preferred === "QUALITY" ? qualityName : preferred === "FIRST" ? first : active.get(preferred)) || qualityName || "REJECT";
     sites.push({
-      name, type: "select", proxies: unique([initial, ...choices, ...nodes, "REJECT"]),
+      name, type: "select", proxies: unique([initial, qualityName, ...choices, ...nodes, "REJECT"]),
       ...providerOptions(), "empty-fallback": "REJECT"
     });
     return name;
   }
-  const ai = site("AI", DEFAULTS.AI);
-  const agy = site("Antigravity", DEFAULTS.AGY);
+  const aiAgy = site("AI-AGY", DEFAULTS.AI_AGY);
   const github = site("GitHub", DEFAULTS.GitHub);
   const media = site("流媒体", DEFAULTS.MEDIA);
+  for (const oldSite of ["AI", "Antigravity"]) {
+    const old = previousNames.get(oldSite);
+    if (old && previousSites.has(old) && old !== aiAgy && !names.has(old)) {
+      renamed.set(old, aiAgy);
+    }
+  }
   const rules = [], replaced = new Set();
   function addRules(group, type, values) {
     for (const value of list(values)) {
@@ -214,7 +254,9 @@ function main(config) {
       const rule = matcher + "," + group;
       const guard = udpGuard(matcher);
       replaced.add(rule);
-      if (group === ai) for (const old of oldAI) replaced.add(matcher + "," + old);
+      if (group === aiAgy) {
+        for (const old of [...oldAI, "AI", "Antigravity"]) replaced.add(matcher + "," + old);
+      }
       // 相同匹配条件只保留排在前面的站点，便于将某个 AI 网站单独拆组。
       if (replaced.has(guard)) continue;
       // 不支持 UDP 时阻止流量落入订阅的后续规则。
@@ -223,9 +265,9 @@ function main(config) {
     }
   }
 
-  // 先匹配专属域名。即便在 Antigravity 里访问 GitHub，也优先走 GitHub 组。
-  addRules(agy, "DOMAIN-SUFFIX", ["antigravity.google", "antigravity.google.com"]);
-  addRules(agy, "DOMAIN", [
+  // 先匹配 Antigravity / WebRTC STUN & TURN（合并到 AI-AGY 组），再匹配 GitHub / 流媒体，确保 AGY 内访问 GitHub 仍走 GitHub 组。
+  addRules(aiAgy, "DOMAIN-SUFFIX", ["antigravity.google", "antigravity.google.com"]);
+  addRules(aiAgy, "DOMAIN", [
     "antigravity-unleash.goog", "aicode.googleapis.com", "businessaicode.googleapis.com",
     "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com",
     "feedback-pa.googleapis.com", "firebaselogging-pa.googleapis.com",
@@ -233,11 +275,13 @@ function main(config) {
     "antigravity-cli-auto-updater-974169037036.us-central1.run.app",
     "antigravity-hub-auto-updater-974169037036.us-central1.run.app"
   ]);
-  // WSL2 TPROXY 转发的 Google STUN/TURN 裸 IP 流量同步跟随 Antigravity 组，无需额外切主策略组。
+  // WSL2 TPROXY 转发的 Google STUN/TURN 裸 IP 流量同步跟随 AI-AGY 组。
   for (const cidr of ["74.125.247.0/24", "74.125.250.0/24"]) {
-    const rule = "IP-CIDR," + cidr + "," + agy + ",no-resolve";
+    const rule = "IP-CIDR," + cidr + "," + aiAgy + ",no-resolve";
     rules.push(rule);
     replaced.add(rule);
+    replaced.add("IP-CIDR," + cidr + ",Antigravity,no-resolve");
+    replaced.add("IP-CIDR," + cidr + ",AI,no-resolve");
   }
   addRules(github, "DOMAIN-SUFFIX", [
     "github.com", "githubusercontent.com", "githubassets.com", "github.io",
@@ -359,18 +403,18 @@ function main(config) {
   for (const item of entries) {
     if (platforms.has(item.name)) addRules(platforms.get(item.name), "DOMAIN-SUFFIX", item.suffixes);
   }
-  // 明确的 AI 网站先按域名选择，AGY 进程优先于下方的通用 Google 规则。
-  addRules(ai, "DOMAIN-SUFFIX", [
+  // 明确的 AI 网站与 AGY 进程统一走 AI-AGY 组，位于流媒体之后、通用 Google 规则之前。
+  addRules(aiAgy, "DOMAIN-SUFFIX", [
     "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",
     "oaistatsig.com", "openaimerge.com", "sora.com", "anthropic.com", "claude.ai",
     "claude.com", "claudeusercontent.com", "perplexity.ai", "grok.com", "x.ai"
   ]);
-  addRules(agy, "PROCESS-NAME", [
+  addRules(aiAgy, "PROCESS-NAME", [
     "Antigravity", "Antigravity.exe", "Antigravity IDE", "Antigravity IDE.exe",
     "antigravity-ide", "antigravity-ide.exe", "agy", "agy.exe"
   ]);
   // 沿用原脚本的 Google、登录、结账与共享资源范围。
-  addRules(ai, "DOMAIN-SUFFIX", [
+  addRules(aiAgy, "DOMAIN-SUFFIX", [
     "ct.sendgrid.net",
     "intercom.io", "intercomcdn.com", "workos.com", "workoscdn.com",
     "launchgiftcards.com", "mycardterms.com", "bestbuy.com", "stripe.com",
@@ -378,7 +422,7 @@ function main(config) {
     "googleusercontent.com", "gstatic.com", "googleadservices.com", "google", "goog",
     "gvt1.com", "gvt2.com", "deepmind.com"
   ]);
-  addRules(ai, "DOMAIN", [
+  addRules(aiAgy, "DOMAIN", [
     "challenges.cloudflare.com", "humb.apple.com", "o207216.ingest.sentry.io",
     "o33249.ingest.sentry.io", "rum.browser-intake-datadoghq.com", "workos.imgix.net"
   ]);
@@ -392,7 +436,7 @@ function main(config) {
     if (names.has(old)) continue;
     if (sourceGroups.some(g => g && (g.name === old || list(g.proxies).includes(old))) ||
         sourceRules.some(rule => typeof rule === "string" && rule.split(",").includes(old))) {
-      aliases.push({ name: old, type: "select", proxies: [ai], hidden: true });
+      aliases.push({ name: old, type: "select", proxies: [aiAgy], hidden: true });
     }
   }
   // 重跑时清理已改名或删除的自定义网站留下的成对规则。
@@ -410,18 +454,24 @@ function main(config) {
       rules.push(next ? rule.slice(0, pos) + next + rule.slice(target.length) : rule);
     }
   }
+  // 让订阅默认 MATCH 主组（如三毛机场2.0）首位也接入 ⭐ 优质节点，实现单处切换全局联动。
+  const matchRule = sourceRules.find(r => typeof r === "string" && /^MATCH,/i.test(r));
+  const matchGroup = matchRule ? matchRule.split(",")[1].trim() : "";
   for (const group of keep) {
     if (list(group.proxies).some(n => renamed.has(n))) {
       group.proxies = unique(group.proxies.map(n => renamed.get(n) || n));
     }
+    if (group.type === "select" && group.name === matchGroup) {
+      group.proxies = unique([qualityName, ...list(group.proxies)]);
+    }
     const selected = group["default-selected"];
     if (renamed.has(selected)) group["default-selected"] = renamed.get(selected);
   }
-  config["proxy-groups"] = [...sites, ...regionGroups, ...aliases, ...keep];
+  config["proxy-groups"] = [qualityGroup, ...sites, ...regionGroups, ...aliases, ...keep];
   config.rules = rules;
   if (typeof console !== "undefined" && console.log) {
-    console.log("[地区分流] 静态节点 " + nodes.length + "，其中待确认 " + other.nodes.length +
-      "，外部代理集合 " + providers.length + "。未识别到默认地区时请在对应网站组内手选。");
+    console.log("[地区分流] 优质节点 " + qualityNodes.length + "，静态节点 " + nodes.length +
+      "，其中待确认 " + other.nodes.length + "，外部代理集合 " + providers.length + "。");
   }
   return config;
 }

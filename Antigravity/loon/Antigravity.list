@@ -1,6 +1,6 @@
 # Antigravity Desktop / iOS Mobile / Remote Control (WebChannel + WebRTC STUN/TURN)
 # 维护源：https://github.com/LiRayX/Wiki/blob/main/Antigravity/loon/Antigravity.list
-# 建议策略组：Antigravity（选日本/美国/新加坡支持 UDP 的稳定节点，避开香港）
+# 建议策略组：AI-AGY（与 AI 共用同一组，默认指向 ⭐ 优质节点；避开香港与已知 CN 污染节点）
 # 注意：必须在 Loon [General] 关闭 disable-stun（disable-stun = false）并开启 allow-udp-proxy = true
 
 # --- 核心产品与官网 ---

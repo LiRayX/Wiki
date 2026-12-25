@@ -1,6 +1,6 @@
 # AI 与相关登录 / 支付 / Google 通用规则（与 Antigravity/scripts/clash-verge-ai-routing.js 保持一致）
 # 维护源：https://github.com/LiRayX/Wiki/blob/main/Antigravity/loon/AI.list
-# 建议策略组：AI（排在 Antigravity / GitHub / 流媒体 之后，Direct.list 之前）
+# 建议策略组：AI-AGY（与 Antigravity 共用同一组，排在 GitHub / 流媒体 之后，Direct.list 之前）
 
 # --- OpenAI / ChatGPT ---
 DOMAIN-SUFFIX,chatgpt.com

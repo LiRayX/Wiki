@@ -6,32 +6,43 @@
 
 | 文件 | 推荐绑定策略 | 说明 | Raw 链接 |
 | :--- | :--- | :--- | :--- |
-| `Antigravity.list` | `Antigravity` | Antigravity 核心、API、`jetski-webchannel` 信令、OAuth 及 Google WebRTC STUN/TURN（含 `74.125.247.0/24`、`74.125.250.0/24`） | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Antigravity.list` |
+| `Antigravity.list` | `AI-AGY` | Antigravity 核心、API、`jetski-webchannel` 信令、OAuth 及 Google WebRTC STUN/TURN（含 `74.125.247.0/24`、`74.125.250.0/24`） | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Antigravity.list` |
 | `GitHub.list` | `GitHub` | GitHub 及 Copilot / GHCR / Pages 域名 | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/GitHub.list` |
 | `Streaming.list` | `流媒体` | YouTube / Netflix / Disney+ / Prime Video / HBO / Apple TV+ / Hulu / Twitch / TikTok / Spotify | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Streaming.list` |
-| `AI.list` | `AI` | OpenAI / Claude / Perplexity / Grok / Google 通用 / Stripe / WorkOS 等 | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/AI.list` |
+| `AI.list` | `AI-AGY` | OpenAI / Claude / Perplexity / Grok / Google 通用 / Stripe / WorkOS 等（与 Antigravity 合并为同一组） | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/AI.list` |
 | `Direct.list` | `DIRECT` | Apple APNs 推送、国内高频 App（淘宝/天猫/支付宝/微信/京东/拼多多/美团/小红书/B站/抖音等）及 `.cn` 直连 | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Direct.list` |
 | `GeoIPCN.list` | `DIRECT` | `GEOIP,CN` 兜底（放 `[Remote Rule]` 末尾，避免写进本地 `[Rule]` 抢跑并触发海外域名本地解析） | `https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/GeoIPCN.list` |
 
-## 推荐的 `[Rule]` 与 `[Remote Rule]` 配置
+## 推荐的 `[Proxy Group]`、`[Rule]` 与 `[Remote Rule]` 配置
 
 ```ini
+[Remote Filter]
+优质节点 = NameRegex, FilterKey = "^(?=.*((?i)韩国|美国洛杉矶|美国\s*凤凰城\s*0[1-4]|英国|日本aws-(?!2\b)\d+|新加坡aws-|台湾原生))(?!.*((?i)IPv6|日本aws-2|香港|移动优化|电信优化|加拿大|剩余流量|流量重置|套餐到期|官网|更新订阅|建议|过期|回国|校园|游戏|🎮|(\b(GAME)\b))).*$"
+
+[Proxy Group]
+# 优质节点精选池（select，单处切换即可全局联动）
+⭐ 优质节点 = select,优质节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Available.png
+# 业务分流组（AI 与 Antigravity 合并为 AI-AGY，默认全部指向 ⭐ 优质节点）
+AI-AGY = select,⭐ 优质节点,🇰🇷 韩国,🇺🇸 美国,🇯🇵 日本,🇸🇬 新加坡,🇹🇼 台湾,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/OpenAI.png
+GitHub = select,⭐ 优质节点,🇰🇷 韩国,🇺🇸 美国,🇯🇵 日本,🇸🇬 新加坡,🇭🇰 香港,🇹🇼 台湾,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Global.png
+流媒体 = select,⭐ 优质节点,🇺🇸 美国,🇯🇵 日本,🇸🇬 新加坡,🇭🇰 香港,🇹🇼 台湾,🇰🇷 韩国,🇬🇧 英国,🇨🇦 加拿大,全部节点,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Streaming.png
+
 [Rule]
 # 仅保留 FINAL 兜底，所有分流交由下方 [Remote Rule] 按顺序匹配
-FINAL,🇯🇵 日本
+FINAL,⭐ 优质节点
 
 [Remote Rule]
-# 1. 自维护业务分流（与电脑端 Clash Verge 1:1 同步）
-https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Antigravity.list, policy=Antigravity, tag=Antigravity, enabled=true
+# 1. 自维护业务分流（与电脑端 Clash Verge 1:1 同步，AI 与 Antigravity 共用 AI-AGY）
+https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Antigravity.list, policy=AI-AGY, tag=Antigravity, enabled=true
 https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/GitHub.list, policy=GitHub, tag=GitHub, enabled=true
 https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Streaming.list, policy=流媒体, tag=流媒体, enabled=true
-https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/AI.list, policy=AI, tag=AI, enabled=true
+https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/AI.list, policy=AI-AGY, tag=AI, enabled=true
 
 # 2. 第三方业务分流
-https://rule.kelee.one/Loon/Telegram.lsr, policy=🇸🇬 新加坡, tag=Telegram, enabled=true
+https://rule.kelee.one/Loon/Telegram.lsr, policy=⭐ 优质节点, tag=Telegram, enabled=true
 https://kelee.one/Tool/Loon/Lsr/TikTok.lsr, policy=流媒体, tag=TikTok, enabled=true
-https://kelee.one/Tool/Loon/Lsr/AI.lsr, policy=AI, tag=AI (KeLee), enabled=true
-https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=🇯🇵 日本, tag=Speedtest Intl, enabled=true
+https://kelee.one/Tool/Loon/Lsr/AI.lsr, policy=AI-AGY, tag=AI (KeLee), enabled=true
+https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=⭐ 优质节点, tag=Speedtest Intl, enabled=true
 
 # 3. 局域网与国内直连（全部托管在 raw.githubusercontent.com，避免 Cloudflare 校验拦截导致规则为空）
 https://raw.githubusercontent.com/LiRayX/Wiki/main/Antigravity/loon/Direct.list, policy=DIRECT, tag=Direct (CN & Apple), enabled=true
