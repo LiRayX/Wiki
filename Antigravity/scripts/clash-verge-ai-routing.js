@@ -5,15 +5,16 @@ function main(config) {
   // MEDIA 是所有流媒体共用的默认策略，例如 "QUALITY"、"HK" 或 "JP"。
   const DEFAULTS = { AI_AGY: "QUALITY", GitHub: "QUALITY", MEDIA: "QUALITY" };
   const QUALITY_GROUP_NAME = "⭐ 优质节点";
-  // 优质节点筛选：保留实测高可用、支持 Full-Cone UDP 的非香港/非IPv6节点（末尾附5倍率台湾原生按需手选）；
-  // 排除已知 Google CN 污染/丢包的日本aws-2、高丢包新加坡移动优化、慢速2倍率电信优化与香港/IPv6节点。
-  const QUALITY_INCLUDE = /(?:韩国|美国洛杉矶|美国\s*凤凰城\s*0[1-4]|英国|日本aws-(?!2\b)\d+|新加坡aws-|台湾原生)/i;
-  const QUALITY_EXCLUDE = /IPv6|日本aws-2|香港|移动优化|电信优化|加拿大/i;
-  // 优质组内默认排序优先级（排在前面的实测 1 倍率且延迟低/Full-Cone 零丢包；5 倍率排末尾避免误耗流量）
-  const QUALITY_ORDER = [
-    "韩国", "美国洛杉矶-1", "美国 凤凰城 03", "美国 凤凰城 01", "美国 凤凰城 02", "英国",
-    "日本aws-1", "日本aws-3", "新加坡aws-1", "新加坡aws-2", "美国 凤凰城 04",
-    "台湾原生01 5倍率", "台湾原生02 5倍率"
+  // 优质节点组采用「宽进严出」策略，切换任意机场订阅均自动生效：
+  // 1. 正向放行：对 AI / Antigravity / 流媒体友好的主流地区（顺序同时决定组内默认排序）
+  const QUALITY_REGIONS = ["KR", "JP", "SG", "US", "TW", "GB"];
+  // 2. 负向黑名单：通用排除（IPv6/回国/校园/游戏）+ 实测踩雷节点（换新机场后可跑 check-clash-nodes 补充）
+  const QUALITY_EXCLUDE = /IPv6|回国|校园|游戏|🎮|\bGAME\b|日本aws-2|新加坡移动优化|日本电信优化/i;
+  // 3. 高倍率降权：命中此正则的节点仍会保留在优质组，但自动沉底至末尾，避免默认选中误耗流量
+  const QUALITY_HIGH_RATE = /(?:[5-9]|[1-9]\d)\s*(?:x|倍)/i;
+  // 4. 可选置顶偏好（仅当订阅中存在同名节点时生效，换其他机场自动忽略）
+  const QUALITY_PIN_TOP = [
+    "韩国", "美国洛杉矶-1", "美国 凤凰城 03", "美国 凤凰城 01", "美国 凤凰城 02", "英国"
   ];
   const NODE_REGION = {
     // 按完整节点名指定地区，优先级最高。确认实际出口后再填写。
@@ -102,18 +103,28 @@ function main(config) {
       regions.push(region);
     }
   }
-  const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|建议.*更新.*订阅|更新订阅|Traffic Left|Expire Date|Reset Date/i;
+  const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|建议.*更新.*订阅|更新订阅|更新软件|升级客户端|无法使用|Traffic Left|Expire Date|Reset Date/i;
   const reserved = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|COMPATIBLE|GLOBAL|MATCH)$/i;
+  const udpDisabled = new Set(list(config.proxies)
+    .filter(p => p && typeof p.name === "string" && p.udp === false)
+    .map(p => p.name));
   const fixed = new Map(Object.entries(NODE_REGION).filter(([, code]) => byCode.has(code)));
   const sortKey = n => n.toLowerCase().replace(/[0-9]+/g, s => s.padStart(10, "0"));
   const sorted = Array.from(names).filter(n => !reserved.test(n) && !info.test(n))
     .map(name => ({ name, key: sortKey(name) }))
     .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
 
+  const nodeRegion = new Map();
   for (const { name } of sorted) {
-    const matches = regions.filter(r => r.match.test(name));
+    let matches = regions.filter(r => r.match.test(name));
+    // 兼容 "🇨🇳 台湾01" / "🇨🇳 香港01" 这类带国旗的港台澳节点，避免与 CN 冲突落入待确认。
+    if (matches.length === 2 && matches.some(r => r.code === "CN") &&
+        matches.some(r => ["TW", "HK", "MO"].includes(r.code))) {
+      matches = matches.filter(r => r.code !== "CN");
+    }
     const region = fixed.has(name) ? byCode.get(fixed.get(name)) : matches.length === 1 ? matches[0] : other;
     region.nodes.push(name);
+    nodeRegion.set(name, region.code);
   }
 
   // 地区内依次回退。网站组还直接列出全部节点，固定节点时各网站互不影响。
@@ -205,20 +216,30 @@ function main(config) {
   }
   if (!first && remote) first = addFallback("全部节点", []);
 
-  const orderMap = new Map(QUALITY_ORDER.map((n, i) => [n, i]));
+  const qualityRegionRank = new Map(QUALITY_REGIONS.map((c, i) => [c, i]));
+  const pinRank = new Map(QUALITY_PIN_TOP.map((n, i) => [n, i]));
   const qualityNodes = sorted
     .map(item => item.name)
-    .filter(n => QUALITY_INCLUDE.test(n) && !QUALITY_EXCLUDE.test(n))
+    .filter(n => qualityRegionRank.has(nodeRegion.get(n)) && !udpDisabled.has(n) && !QUALITY_EXCLUDE.test(n))
     .sort((a, b) => {
-      const ia = orderMap.has(a) ? orderMap.get(a) : 1e9;
-      const ib = orderMap.has(b) ? orderMap.get(b) : 1e9;
-      return ia !== ib ? ia - ib : 0;
+      const pa = pinRank.has(a) ? pinRank.get(a) : 1e9;
+      const pb = pinRank.has(b) ? pinRank.get(b) : 1e9;
+      if (pa !== pb) return pa - pb;
+      const ha = QUALITY_HIGH_RATE.test(a) ? 1 : 0;
+      const hb = QUALITY_HIGH_RATE.test(b) ? 1 : 0;
+      if (ha !== hb) return ha - hb;
+      const ra = qualityRegionRank.get(nodeRegion.get(a));
+      const rb = qualityRegionRank.get(nodeRegion.get(b));
+      if (ra !== rb) return ra - rb;
+      return 0;
     });
   const qualityName = groupName(QUALITY_GROUP_NAME);
+  const qualityPatterns = QUALITY_REGIONS.map(c => byCode.get(c)).filter(Boolean).map(r => r.pattern);
+  const nonQualityDeny = ["HK", "MO", "CN"].map(c => byCode.get(c)).filter(Boolean).map(r => r.pattern);
   const qualityProviderOpts = remote ? {
     use: providers.slice(),
-    filter: "(?i:" + QUALITY_INCLUDE.source + ")",
-    "exclude-filter": "(?i:" + QUALITY_EXCLUDE.source + "|" + info.source + "|" + reserved.source + ")"
+    filter: "(?i:" + qualityPatterns.join("|") + ")",
+    "exclude-filter": "(?i:" + QUALITY_EXCLUDE.source + "|" + nonQualityDeny.join("|") + "|" + info.source + "|" + reserved.source + ")"
   } : {};
   const qualityGroup = {
     name: qualityName,
