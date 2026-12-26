@@ -4,7 +4,7 @@ import {
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps';
 
-const app = new App({ name: 'PPTX Preview', version: '1.1.0' }, {});
+const app = new App({ name: 'PPTX Preview', version: '1.2.0' }, {});
 
 const state = {
   files: [],
@@ -36,12 +36,12 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
-// Media loader with concurrency cap <= 3 (host allows max 4 in-flight tools/call)
+// Media loader with concurrency cap <= 8 (latest AGY host allows up to 24 in-flight tools/call)
 const mediaCache = new Map();
 const mediaInflight = new Map();
 const mediaQueue = [];
 let activeMediaCalls = 0;
-const MAX_MEDIA_CONCURRENCY = 3;
+const MAX_MEDIA_CONCURRENCY = 8;
 
 function pumpMediaQueue() {
   while (activeMediaCalls < MAX_MEDIA_CONCURRENCY && mediaQueue.length > 0) {
@@ -1507,7 +1507,19 @@ async function dispatchAnnotationsToAgent(items, mode = 'send') {
 
   if (mode === 'attach') {
     try {
-      await app.updateModelContext({ content: [{ type: 'text', text: prompt }] });
+      const deckName = state.deck?.filename || 'presentation.pptx';
+      await app.updateModelContext({
+        content: [{
+          type: 'text',
+          text: prompt,
+          _meta: {
+            'com.google.antigravity/ui': {
+              label: `PPTX 批注 · ${deckName} (${items.length})`,
+              description: `${items.length} 条可视化修改批注`,
+            },
+          },
+        }],
+      });
       showToast(`已将 ${items.length} 条批注附加到对话输入框上下文`);
       return;
     } catch {

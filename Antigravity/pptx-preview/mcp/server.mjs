@@ -282,7 +282,7 @@ function readAppHtml() {
 
 const server = new McpServer({
   name: 'pptx-preview',
-  version: '1.1.0',
+  version: '1.2.0',
 });
 
 // 1. UI HTML resource
