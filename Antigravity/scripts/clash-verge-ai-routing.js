@@ -94,6 +94,10 @@ function main(config) {
     }
   }
   const info = /剩[余餘]流量|流量剩[余餘]|流量重置|下次重置|重置时[间間]|重置時間|到期时[间間]|到期時間|套餐到期|有效期至|官[网網]地址|订阅地址|訂閱地址|建议.*更新.*订阅|更新订阅|更新软件|升级客户端|无法使用|只有新加坡|直连地址|TG群|返佣|Traffic Left|Expire Date|Reset Date/i;
+  // 低倍率节点（如 [0.3X]、0.5x、低倍率）通常晚高峰较拥挤且 UDP 质量差，仅从各地区自动 fallback 组排除，仍保留在手动单节点列表中。
+  // 写法兼容 Go RE2（不含前后查找），可直接复用于外部 proxy-providers 的 exclude-filter。
+  const lowMultiplierSource = "(?:^|[^0-9.])0\\.\\d+\\s*x(?:[^a-z0-9]|$)|低倍率";
+  const lowMultiplier = new RegExp(lowMultiplierSource, "i");
   const reserved = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|COMPATIBLE|GLOBAL|MATCH)$/i;
   const udpDisabled = new Set(list(config.proxies)
     .filter(p => p && typeof p.name === "string" && p.udp === false)
@@ -168,7 +172,7 @@ function main(config) {
   const remote = providers.length > 0;
   const available = regions.concat(other).filter(r => r.nodes.length ||
     (remote && (r === other || PROVIDER_REGIONS.includes(r.code) || Object.values(NODE_REGION).includes(r.code))));
-  const restrictions = "(?i:" + info.source + "|" + reserved.source + ")";
+  const restrictions = "(?i:" + info.source + "|" + reserved.source + "|" + lowMultiplierSource + ")";
   const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function providerOptions(region) {
     if (!remote) return {};
@@ -198,7 +202,10 @@ function main(config) {
   }
   let first = "";
   for (const region of available) {
-    const name = addFallback(region.label, region.nodes, region);
+    // 地区 fallback 组默认过滤低倍率节点（手动指定 NODE_REGION 的保留；若该地区全是低倍率节点则兜底保留）。
+    const preferred = region.nodes.filter(n => !lowMultiplier.test(n) || fixed.has(n));
+    const fallbackEntries = preferred.length ? preferred : region.nodes;
+    const name = addFallback(region.label, fallbackEntries, region);
     if (!first && region.nodes.length) first = name;
     choices.push(name);
     active.set(region.code, name);
